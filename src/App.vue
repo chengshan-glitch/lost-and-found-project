@@ -8,8 +8,8 @@
   </div>
 
   <header class="main-header">
-    <h1>校園失物招領系統</h1>
-    <p class="subtitle">Lost & Found Platform</p>
+    <h1>逢甲互助尋物站</h1>
+    <p class="subtitle">FCU Lost & Found Hub</p>
   </header>
 
   <div class="container">
@@ -69,7 +69,7 @@
         <div class="grid-container">
           <div v-for="item in items" :key="item.id" class="card">
             <div class="card-image" v-if="item.image_url">
-              <img :src="`http://localhost:3000${item.image_url}`" alt="物品照片" />
+              <img :src="item.image_url" alt="物品照片" />
             </div>
             <div class="card-image placeholder" v-else>
               <span>No Image</span>
@@ -117,7 +117,8 @@ const selectedFile = ref(null);
 
 const fetchItems = async () => {
   try {
-    const res = await axios.get('http://localhost:3000/api/items');
+    // 已經修改為相對路徑
+    const res = await axios.get('/api/items');
     items.value = res.data.data;
   } catch (error) {
     console.error('獲取資料失敗', error);
@@ -142,7 +143,8 @@ const submitItem = async () => {
       submitData.append('image', selectedFile.value);
     }
 
-    await axios.post('http://localhost:3000/api/items', submitData);
+    // 已經修改為相對路徑
+    await axios.post('/api/items', submitData);
 
     alert('發佈成功！');
     formData.value = { type: 'lost', title: '', description: '', location: '', date: '', contact: '' };
@@ -155,17 +157,16 @@ const submitItem = async () => {
   }
 };
 
-// 新增：刪除項目的功能
 const deleteItem = async (id) => {
-  // 加入確認視窗，避免使用者誤觸
   if (!confirm('確定要將這則公告撤下嗎？這個動作無法復原。')) {
     return; 
   }
   
   try {
-    await axios.delete(`http://localhost:3000/api/items/${id}`);
+    // 已經修改為相對路徑
+    await axios.delete(`/api/items/${id}`);
     alert('公告已成功撤下！');
-    fetchItems(); // 撤下成功後，重新抓取最新的列表
+    fetchItems();
   } catch (error) {
     console.error('撤下失敗', error);
     alert('撤下失敗，請確認後端連線。');
@@ -200,7 +201,6 @@ body {
 </style>
 
 <style scoped>
-/* (前面的樣式保持不變) */
 .top-bar { background-color: var(--fc-dark); color: #a0a0a0; font-size: 0.8em; padding: 8px 0; }
 .top-bar-content { max-width: 1000px; margin: 0 auto; display: flex; justify-content: flex-end; gap: 15px; padding: 0 20px; }
 .main-header { background-color: #ffffff; text-align: center; padding: 50px 20px 40px; border-bottom: 1px solid var(--border-color); box-shadow: 0 4px 20px rgba(0,0,0,0.02); }
@@ -245,30 +245,9 @@ textarea { resize: vertical; }
 .details-list strong { color: var(--text-main); font-weight: 500; }
 .desc { font-size: 0.9em; color: var(--text-light); line-height: 1.6; margin: 0; }
 
-/* 新增的撤下按鈕樣式 */
-.card-actions {
-  margin-top: 20px;
-  padding-top: 15px;
-  border-top: 1px solid var(--border-color);
-  text-align: right;
-  margin-top: auto; /* 將按鈕區塊推到底部 */
-}
-.delete-btn {
-  background-color: transparent;
-  color: var(--text-light);
-  border: 1px solid var(--border-color);
-  padding: 6px 12px;
-  border-radius: 2px;
-  cursor: pointer;
-  font-size: 0.85em;
-  transition: all 0.3s;
-  font-family: 'Noto Sans TC', sans-serif;
-}
-.delete-btn:hover {
-  background-color: #f9f9f9;
-  color: var(--fc-red);
-  border-color: var(--fc-red);
-}
+.card-actions { margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--border-color); text-align: right; margin-top: auto; }
+.delete-btn { background-color: transparent; color: var(--text-light); border: 1px solid var(--border-color); padding: 6px 12px; border-radius: 2px; cursor: pointer; font-size: 0.85em; transition: all 0.3s; font-family: 'Noto Sans TC', sans-serif; }
+.delete-btn:hover { background-color: #f9f9f9; color: var(--fc-red); border-color: var(--fc-red); }
 
 @media (max-width: 600px) {
   .form-grid { grid-template-columns: 1fr; }

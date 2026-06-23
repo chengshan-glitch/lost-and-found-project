@@ -19,8 +19,12 @@ if (!fs.existsSync(uploadDir)) {
 app.use(cors());
 app.use(express.json());
 
-// 讓前端可以透過 /uploads 路徑讀取到 server/uploads 資料夾內的圖片
+// 1. 讓前端可以透過 /uploads 路徑讀取到 server/uploads 資料夾內的圖片
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+// 2. 讓 Express 提供打包後的前端靜態檔案 (讀取上一層的 dist 資料夾)
+const distPath = path.join(__dirname, '../dist');
+app.use(express.static(distPath));
 
 // 設定 Multer 儲存引擎
 const storage = multer.diskStorage({
@@ -33,6 +37,10 @@ const storage = multer.diskStorage({
     }
 });
 const upload = multer({ storage: storage });
+
+// ==========================================
+// API 路由區塊
+// ==========================================
 
 // 取得所有物品清單 API
 app.get('/api/items', (req, res) => {
@@ -60,7 +68,7 @@ app.delete('/api/items/:id', (req, res) => {
                 const fileName = row.image_url.split('/').pop();
                 const filePath = path.join(uploadDir, fileName);
                 if (fs.existsSync(filePath)) {
-                    fs.unlinkSync(filePath); // 刪除檔案
+                    fs.unlinkSync(filePath);
                 }
             }
 
@@ -70,14 +78,9 @@ app.delete('/api/items/:id', (req, res) => {
     });
 });
 
-// 新增失物/拾獲紀錄 API (包含圖片上傳與偵錯訊息)
+// 新增失物/拾獲紀錄 API (包含圖片上傳)
 app.post('/api/items', upload.single('image'), (req, res) => {
-    console.log('\n--- 收到新的前端請求 ---');
-    console.log('1. 表單資料 (req.body):', req.body);
-    console.log('2. 檔案資料 (req.file):', req.file);
-
     const { type, title, description, location, date, contact } = req.body;
-    
     const imageUrl = req.file ? `/uploads/${req.file.filename}` : null;
 
     const sql = `INSERT INTO items (type, title, description, location, date, contact, image_url) VALUES (?, ?, ?, ?, ?, ?, ?)`;
@@ -92,6 +95,16 @@ app.post('/api/items', upload.single('image'), (req, res) => {
     });
 });
 
+// ==========================================
+// 前端畫面路由區塊 (這段一定要放在所有 API 的最下方)
+// ==========================================
+
+// 捕捉所有未匹配到 API 的請求，統一交給 Vue 的 index.html 處理 (支援 Express 5)
+app.get(/.*/, (req, res) => {
+    res.sendFile(path.join(distPath, 'index.html'));
+});
+
+// 啟動伺服器
 app.listen(PORT, () => {
     console.log(`後端伺服器運行於 http://localhost:${PORT}`);
 });
